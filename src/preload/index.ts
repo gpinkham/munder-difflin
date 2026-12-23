@@ -305,6 +305,11 @@ export interface HarnessConfig {
   /** May the orchestrator start agents on its own? Default false. Mirrors
    *  src/main/config.ts; written by Settings and the orchestrator's screen. */
   orchestratorMaySpawn?: boolean;
+  /** Type `/remote-control <name>` into the orchestrator's terminal when it
+   *  starts (Claude only). Default ON, so an absent value reads as on; off sends
+   *  nothing and the other start-up prompts still go. Also skipped when Claude's
+   *  own settings set disableRemoteControl (shared/orchestratorRemoteControl.ts). */
+  orchestratorRemoteControlAtStart?: boolean;
   /** How many ephemeral workers may run at once. Default 4. Mirrors
    *  src/main/config.ts; written by the orchestrator's Budget & breaker tab. */
   maxConcurrentWorkers?: number;
@@ -750,6 +755,10 @@ const api = {
     ref?: string;
   }): Promise<{ ok: boolean; error?: string; result?: SubmitResult; sent?: true }> =>
     ipcRenderer.invoke('pty:submit', req),
+  /** Should the orchestrator's start-up `/remote-control` be typed? Main reads
+   *  the Settings switch and Claude's managed and user settings at call time. */
+  orchestratorRemoteControlAtStart: (): Promise<{ send: boolean; reason?: string }> =>
+    ipcRenderer.invoke('orchestrator:remote-control-at-start'),
   /** The cross on a queued row: main never types or presses a send it already has for that message. */
   withdrawPtySubmit: (ref: string): Promise<boolean> => ipcRenderer.invoke('pty:withdraw', ref),
   /** Main asks about one terminal while it submits: its screen (only when the
