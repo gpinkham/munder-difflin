@@ -80,6 +80,11 @@ export interface HarnessConfig {
   /** May the orchestrator add a lasting agent on its own (hire-requests/)? Default
    *  FALSE, so an absent value reads as off. Mirrors src/main/config.ts. */
   orchestratorMayAddLasting?: boolean;
+  /** Type `/remote-control <name>` into the orchestrator's terminal when it
+   *  starts (Claude only). Default ON, so an absent value reads as on; off sends
+   *  nothing and the other start-up prompts still go. Also skipped when Claude's
+   *  own settings set disableRemoteControl (shared/orchestratorRemoteControl.ts). */
+  orchestratorRemoteControlAtStart?: boolean;
   defaultCommand: string;
   /** Default model for newly spawned agents (e.g. 'claude-sonnet-4-6[1m]'); unset = CLI default. */
   defaultModel?: string;

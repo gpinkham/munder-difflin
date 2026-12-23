@@ -47,7 +47,8 @@ import { HiveManager, redactSecrets, type AgentMeta, type HiveMessage, type Hive
 import { HookServer } from '../core/hookServer';
 import { findCodexHomeForSession } from '../core/codexHome';
 import { fanOutHookSink } from './hookSink';
-import { chooseHookTransport, claudeVersionOnce, httpHookAllowlistReason, type HookTransport } from './hookTransport';
+import { chooseHookTransport, claudeVersionOnce, httpHookAllowlistReason, settingsScopes, type HookTransport } from './hookTransport';
+import { remoteControlAtStartSkipReason } from '../shared/orchestratorRemoteControl';
 import { removeTreeFully } from './removeTree';
 import { PtySubmitter, TerminalProbes, nextNudgeAction, type NudgeState, type SubmitSource } from './ptySubmit';
 import { initialWindowVisibility, nextWindowVisibility, windowHidden, type WindowVisibility, type WindowVisibilityEvent } from './windowVisibility';
@@ -5082,6 +5083,23 @@ const ptySubmitter = new PtySubmitter({
   );
   onConfigWritten((config) => submitKeySettingSaved(config.submitKeyFallback));
 }
+/** Whether the orchestrator's start-up `/remote-control` is typed (useHive.ts).
+ *  Read when asked, so a switch changed in Settings counts at the next start.
+ *  Only the user and managed scopes: the ones that hold a person's or an
+ *  organisation's choice, whatever folder the orchestrator runs in. */
+ipcMain.handle('orchestrator:remote-control-at-start', () => {
+  const settingsTexts: string[] = [];
+  for (const { scope, file } of settingsScopes(homedir(), { configDir: process.env.CLAUDE_CONFIG_DIR })) {
+    if (scope !== 'user' && scope !== 'managed') continue;
+    try { if (existsSync(file)) settingsTexts.push(readFileSync(file, 'utf8')); } catch { /* unreadable: as if absent */ }
+  }
+  let setting: boolean | undefined;
+  try { setting = readConfig().orchestratorRemoteControlAtStart; } catch { setting = undefined; }
+  const reason = remoteControlAtStartSkipReason({ setting, settingsTexts });
+  if (!reason) return { send: true };
+  try { hive.appendLog({ kind: 'remote-control-skipped', agentId: 'god', reason }); } catch { /* hive not bootstrapped yet */ }
+  return { send: false, reason };
+});
 /** The sources a window may submit under (ptySubmit.ts SubmitSource). */
 const SUBMIT_SOURCES: ReadonlySet<string> = new Set<SubmitSource>(['queue', 'seed', 'god-boot', 'nudge', 'remote-control']);
 ipcMain.handle('pty:submit', async (_evt, req: unknown) => {

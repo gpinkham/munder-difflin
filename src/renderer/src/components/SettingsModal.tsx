@@ -208,6 +208,13 @@ export function SettingsModal({ config, onClose, initialSection }: SettingsModal
     setOrchSpawnOn(next);
     stage({ orchestratorMaySpawn: next } as Partial<HarnessConfig>);
   };
+  // The orchestrator's start-up /remote-control: default ON, so `!== false`.
+  const [orchRemoteOn, setOrchRemoteOn] = useState<boolean>(cfgX.orchestratorRemoteControlAtStart !== false);
+  const toggleOrchRemote = async () => {
+    const next = !orchRemoteOn;
+    setOrchRemoteOn(next);
+    stage({ orchestratorRemoteControlAtStart: next } as Partial<HarnessConfig>);
+  };
   // Lasting agents have their own switch (god's call 1): default OFF, so `=== true`.
   const [orchLastingOn, setOrchLastingOn] = useState<boolean>(cfgX.orchestratorMayAddLasting === true);
   const toggleOrchLasting = async () => {
@@ -941,6 +948,25 @@ export function SettingsModal({ config, onClose, initialSection }: SettingsModal
                           </div>
                           <PixelButton variant={orchLastingOn ? 'primary' : 'secondary'} size="sm" onClick={toggleOrchLasting}>
                             {orchLastingOn ? t('settings.autonomy.lastingYes', { god: godName }) : t('settings.autonomy.lastingNo')}
+                          </PixelButton>
+                        </div>
+                      </div>
+
+                      <div style={{ height: 1, background: 'var(--cth-ink-300)', margin: '12px 0' }} />
+
+                      {/* The /remote-control the app types into the orchestrator at start: on until the person turns it off. */}
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                            <span style={{ fontSize: 13, lineHeight: '20px', color: 'var(--cth-ink-900)' }}>
+                              {t('settings.autonomy.remoteAtStart', { god: godName })}
+                            </span>
+                            <span style={{ fontSize: 12, lineHeight: '16px', color: 'var(--cth-ink-500)' }}>
+                              {orchRemoteOn ? t('settings.autonomy.remoteAtStartOn', { god: godName }) : t('settings.autonomy.remoteAtStartOff', { god: godName })}
+                            </span>
+                          </div>
+                          <PixelButton variant={orchRemoteOn ? 'primary' : 'secondary'} size="sm" onClick={toggleOrchRemote}>
+                            {orchRemoteOn ? t('common.on') : t('common.off')}
                           </PixelButton>
                         </div>
                       </div>

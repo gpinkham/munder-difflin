@@ -116,7 +116,7 @@ const INITIAL_GOD_PROMPT = [
   '2. Review board.md + tasks.json and the current roster of agents (active vs archived).',
   '3. Check fleet health: read fleet.json in the hive root for every agent\'s live tokens, cost, status, breaker level, and inbox backlog (`claude agents` will NOT show your hive\'s agents). Flag anyone stalled, over-budget, or breaker-armed.',
   '4. Skim COMMANDS.md (hive root) for the Claude Code commands you can use.',
-  'Then begin orchestrating: triage requests, delegate work to the team, and keep everyone unblocked. You are fully autonomous — there is no approval queue, so handle tool-permission prompts in this session yourself (the human can approve them remotely from their phone).'
+  'Then begin orchestrating: triage requests, delegate work to the team, and keep everyone unblocked. You are fully autonomous — there is no approval queue, so handle tool-permission prompts in this session yourself (when Remote Control is connected, the human can also approve them from their phone).'
 ].join('\n');
 
 /**
@@ -601,9 +601,12 @@ export function useHive(config: HarnessConfig | null): void {
       useStore.getState().addAgent(god, { keepSelection: selectedBefore !== null && !godWasSelected });
       useStore.getState().setGodStatus('ready');
 
-      // Kick Michael off once his TUI is up. Always re-enable remote control so
-      // the human can approve permission prompts from their phone (best-effort — a
-      // failed/unknown slash command just prints to his terminal and is harmless).
+      // Kick Michael off once his TUI is up. Re-enable remote control so the
+      // human can approve permission prompts from their phone (best-effort: a
+      // failed/unknown slash command just prints to his terminal). Unless the
+      // person turned that off in Settings, or Claude's own settings disable
+      // Remote Control (main decides: shared/orchestratorRemoteControl.ts);
+      // then nothing is typed and the prompts below still go.
       // Then, ONLY on a genuinely fresh spawn, hand him the orientation prompt —
       // a RESUMED Michael already has his full context and must not be re-oriented
       // mid-thread (that would reset the floor's situational awareness). Both go
@@ -615,7 +618,10 @@ export function useHive(config: HarnessConfig | null): void {
       void (async () => {
         try {
           const remoteCommand = remoteControlCommandForProvider(godProvider, godName);
-          if (remoteCommand) {
+          const remoteAllowed = remoteCommand
+            ? await window.cth.orchestratorRemoteControlAtStart().then((r) => r.send !== false, () => true)
+            : false;
+          if (remoteCommand && remoteAllowed) {
             // settleMs pauses the chain ~1.5s after /remote-control before the
             // orientation prompt (fresh spawns only) is submitted next. Main types it only at a
             // box it has seen and leaves the menu it can open (ptySubmit.ts). With no box in
